@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barta - বার্তা</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fbf7',
+              100: '#dcf7ec',
+              200: '#bdedd9',
+              300: '#8edebb',
+              400: '#58c599',
+              500: '#34aa7e',
+              600: '#268a64',
+              700: '#206e52',
+              800: '#1b5843',
+              900: '#174838',
+              950: '#0c2921',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Material Icons CSS -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- AlpineJS CDN -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <style>
+    /* Prevent text selection */
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.3);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.5);
+    }
+
+    /* Custom Animations */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.5; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border: 3px solid #10b981;
+      border-radius: 50%;
+      animation: pulse-ring 2s infinite ease-out;
+    }
+    
+    /* Smooth transitions */
+    .slide-over {
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-zinc-950 text-gray-900 dark:text-zinc-50 w-full h-screen overflow-hidden" 
+      x-data="bartaApp" 
+      x-init="initApp()" 
+      :class="isDarkMode ? 'dark' : ''">
+
+  <!-- ================= AUTH SCREEN ================= -->
+  <div x-show="!myNumber" class="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-tr from-brand-950 via-zinc-900 to-zinc-950 text-white relative" x-transition:enter="transition ease-out duration-300" x-transition:leave="transition ease-in duration-200">
+    <!-- Ambient glowing backgrounds -->
+    <div class="absolute w-72 h-72 rounded-full bg-brand-800/10 blur-3xl top-10 left-10"></div>
+    <div class="absolute w-72 h-72 rounded-full bg-emerald-900/15 blur-3xl bottom-10 right-10"></div>
+
+    <div class="w-full max-w-sm flex flex-col items-center space-y-6 z-10">
+      <!-- App Identity Header -->
+      <div class="text-center">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-br from-brand-400 to-emerald-600 shadow-xl shadow-brand-950/40 mb-3 relative">
+          <span class="material-symbols-outward text-white text-3.5xl font-semibold select-none">chat</span>
+          <span class="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-zinc-950 animate-pulse"></span>
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-brand-200 to-emerald-400 bg-clip-text text-transparent">Barta — বার্তা</h1>
+        <p class="text-zinc-400 text-xs mt-1">Stunning, secure, local-first chat client</p>
+      </div>
+
+      <!-- Auth Selection Toggles -->
+      <div class="flex p-1 bg-zinc-900/80 rounded-xl w-full border border-zinc-800">
+        <button class="flex-1 py-2 text-sm font-semibold rounded-lg transition" 
+                :class="!isSignUp ? 'bg-brand-500 text-white shadow-md' : 'text-zinc-400 hover:text-white'" 
+                @click="isSignUp = false">Log In</button>
+        <button class="flex-1 py-2 text-sm font-semibold rounded-lg transition" 
+                :class="isSignUp ? 'bg-brand-500 text-white shadow-md' : 'text-zinc-400 hover:text-white'" 
+                @click="isSignUp = true">Sign Up</button>
+      </div>
+
+      <!-- Authentication Box -->
+      <div class="w-full bg-zinc-900/50 backdrop-blur-md rounded-2xl border border-zinc-800 p-6 shadow-2xl relative">
+        <form @submit.prevent="authSubmit" class="space-y-4">
+          <!-- Full Name for Sign Up only -->
+          <div x-show="isSignUp" x-transition>
+            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Full Name</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400">
+                <span class="material-symbols-outlined text-sm">person</span>
+              </span>
+              <input type="text" x-model="authName" placeholder="Al-Amin Hossain" 
+                     class="w-full pl-9 h-11 bg-zinc-950/80 rounded-xl outline-none focus:ring-2 focus:ring-brand-500 text-sm border border-zinc-800 placeholder-zinc-650 transition" />
+            </div>
+          </div>
+
+          <!-- Phone Number -->
+          <div>
+            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Phone Number</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400">
+                <span class="material-symbols-outlined text-sm">phone_iphone</span>
+              </span>
+              <input type="tel" x-model="authNumber" placeholder="+8801712345678" required
+                     class="w-full pl-9 h-11 bg-zinc-950/80 rounded-xl outline-none focus:ring-2 focus:ring-brand-500 text-sm border border-zinc-800 placeholder-zinc-650 transition" />
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div>
+            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Password</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400">
+                <span class="material-symbols-outlined text-sm">lock</span>
+              </span>
+              <input :type="showPassword ? 'text' : 'password'" x-model="authPassword" placeholder="••••••••" required
+                     class="w-full pl-9 pr-9 h-11 bg-zinc-950/80 rounded-xl outline-none focus:ring-2 focus:ring-brand-500 text-sm border border-zinc-800 placeholder-zinc-650 transition" />
+              <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-zinc-300">
+                <span class="material-symbols-outlined text-sm" x-text="showPassword ? 'visibility_off' : 'visibility'"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Bio (Sign Up Only) -->
+          <div x-show="isSignUp" x-transition>
+            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Bio / Status</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400">
+                <span class="material-symbols-outlined text-sm">edit_note</span>
+              </span>
+              <input type="text" x-model="authBio" placeholder="Anxious coding champion..." 
+                     class="w-full pl-9 h-11 bg-zinc-950/80 rounded-xl outline-none focus:ring-2 focus:ring-brand-500 text-sm border border-zinc-800 placeholder-zinc-650 transition" />
+            </div>
+          </div>
+
+          <!-- Action Button -->
+          <button type="submit" class="w-full h-11 bg-gradient-to-r from-brand-500 to-emerald-600 hover:from-brand-600 hover:to-emerald-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-brand-950/30 active:scale-[0.98] transition mt-2">
+            <span x-text="isSignUp ? 'Create Awesome Account' : 'Secure Log In'"></span>
+          </button>
+        </form>
+      </div>
+      
+      <!-- Built by info -->
+      <p class="text-zinc-500 text-2xs">Powered by Local Security Storage & DeepMind Gemini</p>
+    </div>
+  </div>
+
+
+  <!-- ================= MAIN APP VIEW ================= -->
+  <div x-show="myNumber" class="w-full h-full flex flex-col md:flex-row relative" x-transition:enter="transition ease-out duration-300">
+    
+    <!-- Sidebar for Large Devices -->
+    <div class="hidden md:flex flex-col w-24 bg-zinc-950 text-white items-center py-6 border-r border-zinc-900 justify-between">
+      <div class="flex flex-col items-center space-y-6 w-full">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-brand-500 text-white font-black hover:rotate-6 transition">B</div>
+        
+        <!-- Navigation Icons -->
+        <nav class="flex flex-col items-center space-y-4 w-full">
+          <button @click="currentTab = 'chats'" :class="currentTab === 'chats' ? 'text-brand-400 bg-zinc-900' : 'text-zinc-500 hover:text-white'" class="p-3 rounded-2xl transition group relative" title="Chats">
+            <span class="material-symbols-outlined text-2xl">conversation</span>
+            <div class="absolute left-full ml-2 px-2 py-1 bg-zinc-800 text-2xs rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap z-50">Chats</div>
+          </button>
+          
+          <button @click="currentTab = 'groups'" :class="currentTab === 'groups' ? 'text-brand-400 bg-zinc-900' : 'text-zinc-500 hover:text-white'" class="p-3 rounded-2xl transition group relative" title="Groups">
+            <span class="material-symbols-outlined text-2xl">groups</span>
+            <div class="absolute left-full ml-2 px-2 py-1 bg-zinc-800 text-2xs rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap z-50">Groups</div>
+          </button>
+          
+          <button @click="currentTab = 'status'" :class="currentTab === 'status' ? 'text-brand-400 bg-zinc-900' : 'text-zinc-500 hover:text-white'" class="p-3 rounded-2xl transition group relative" title="Stories">
+            <span class="material-symbols-outlined text-2xl">circle_notifications</span>
+            <div class="absolute left-full ml-2 px-2 py-1 bg-zinc-800 text-2xs rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap z-50">Stories</div>
+          </button>
+          
+          <button @click="currentTab = 'contacts'" :class="currentTab === 'contacts' ? 'text-brand-400 bg-zinc-900' : 'text-zinc-500 hover:text-white'" class="p-3 rounded-2xl transition group relative" title="Contacts">
+            <span class="material-symbols-outlined text-2xl">contact_page</span>
+            <div class="absolute left-full ml-2 px-2 py-1 bg-zinc-800 text-2xs rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap z-50">Contacts</div>
+          </button>
+
+          <button @click="currentTab = 'profile'" :class="currentTab === 'profile' ? 'text-brand-400 bg-zinc-900' : 'text-zinc-500 hover:text-white'" class="p-3 rounded-2xl transition group relative" title="Profile">
+            <span class="material-symbols-outlined text-2xl">person_outline</span>
+            <div class="absolute left-full ml-2 px-2 py-1 bg-zinc-800 text-2xs rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap z-50">Profile</div>
+          </button>
+          
+          <button @click="currentTab = 'settings'" :class="currentTab === 'settings' ? 'text-brand-400 bg-zinc-900' : 'text-zinc-500 hover:text-white'" class="p-3 rounded-2xl transition group relative" title="Settings">
+            <span class="material-symbols-outlined text-2xl">settings</span>
+            <div class="absolute left-full ml-2 px-2 py-1 bg-zinc-800 text-2xs rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap z-50">Settings</div>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Avatar details/Logout -->
+      <div class="flex flex-col items-center space-y-4">
+        <img :src="getAvatarUrl(currentUser?.avatar)" @click="currentTab = 'profile'" class="w-10 h-10 rounded-full border border-brand-500 cursor-pointer object-cover" />
+        <button @click="logOut" class="text-zinc-650 hover:text-red-400 transition" title="Log Out">
+          <span class="material-symbols-outlined">logout</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Left Content Panel -->
+    <div class="flex-1 flex flex-col h-full bg-white dark:bg-zinc-950 relative">
+      <!-- HEADER -->
+      <header class="h-16 flex items-center justify-between px-4 border-b border-gray-100 dark:border-zinc-900 bg-gray-50/50 dark:bg-zinc-900/40 backdrop-blur-md z-10 shrink-0">
+        <div class="flex items-center space-y-0.5">
+          <div class="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-xl bg-brand-500 text-white font-bold text-sm mr-2.5">B</div>
+          <h2 class="text-lg font-bold tracking-tight bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-zinc-300 bg-clip-text text-transparent">Barta <span class="text-xs font-normal text-brand-500 dark:text-brand-400 ml-1">বার্তা</span></h2>
+        </div>
+        
+        <!-- Action bar -->
+        <div class="flex items-center space-x-2">
+          <!-- Live connection indicator -->
+          <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-xs border border-emerald-100 dark:border-emerald-900/30">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-2xs font-bold font-mono">SECURE</span>
+          </div>
+          
+          <!-- Delete database action -->
+          <button @click="confirmClearDatabase" class="p-2 text-gray-400 hover:text-red-500 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-900 transition" title="Wipe State">
+            <span class="material-symbols-outlined text-sm">cloud_sync</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- PANELS BY TAB -->
+      <div class="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-20 md:pb-4">
+        
+        <!-- ================= CHATS TAB ================= -->
+        <div x-show="currentTab === 'chats'" class="space-y-4">
+          <!-- Horizontal Stories Row -->
+          <div>
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2.5 px-1">Recent Updates</h3>
+            <div class="flex items-center space-x-3.5 overflow-x-auto py-1 px-1">
+              <!-- Add status dot -->
+              <div class="flex flex-col items-center shrink-0 space-y-1 group cursor-pointer" @click="promptPostStatus()">
+                <div class="w-14 h-14 rounded-full border border-dashed border-gray-300 dark:border-zinc-800 flex items-center justify-center relative hover:border-brand-500 transition">
+                  <span class="material-symbols-outlined text-gray-400 group-hover:text-brand-500 text-lg">add</span>
+                  <div class="absolute right-0 bottom-0 w-4.5 h-4.5 rounded-full bg-brand-500 border border-white dark:border-zinc-950 flex items-center justify-center text-white text-2xs font-extrabold">+</div>
+                </div>
+                <span class="text-2xs text-gray-500 dark:text-zinc-400 text-center font-medium">My Status</span>
+              </div>
+              
+              <!-- Map items -->
+              <template x-for="st in statuses" :key="st.id">
+                <div class="flex flex-col items-center shrink-0 space-y-1 cursor-pointer" @click="viewStatus(st)">
+                  <div class="w-14 h-14 rounded-full p-0.5 border-2 border-brand-500 flex items-center justify-center bg-white dark:bg-zinc-900">
+                    <img :src="st.avatar" class="w-full h-full rounded-full object-cover" />
+                  </div>
+                  <span class="text-2xs text-gray-600 dark:text-zinc-300 text-center truncate max-w-[60px] font-medium" x-text="st.name"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Chat List Container -->
+          <div class="mt-4">
+            <div class="flex justify-between items-center mb-2.5 px-1">
+              <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Conversations</h3>
+              <span class="text-3xs bg-brand-100 dark:bg-brand-900/60 text-brand-600 dark:text-brand-300 px-2 py-0.5 rounded-full font-extrabold" x-text="`${chats.length} active`"></span>
+            </div>
+
+            <!-- Search input bar -->
+            <div class="relative mb-3">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400 dark:text-zinc-600">
+                <span class="material-symbols-outlined text-sm">search</span>
+              </span>
+              <input type="text" x-model="searchQuery" placeholder="Search conversations / names..." 
+                     class="w-full pl-9 pr-4 h-9.5 bg-gray-50 dark:bg-zinc-900 border border-gray-105 dark:border-zinc-800 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 dark:placeholder-zinc-600 transition" />
+            </div>
+
+            <!-- Empty conversation state -->
+            <div x-show="filteredChats.length === 0" class="flex flex-col items-center justify-center text-center py-12 px-4 space-y-3">
+              <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-zinc-800">chat_bubble_outline</span>
+              <div>
+                <p class="text-sm font-semibold text-gray-500 dark:text-zinc-400">No active chats</p>
+                <p class="text-2xs text-gray-400 dark:text-zinc-600 mt-0.5">Start a conversation from your contacts list!</p>
+              </div>
+              <button @click="currentTab = 'contacts'" class="h-8.5 px-4 bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/30 dark:hover:bg-brand-900/50 text-brand-600 dark:text-brand-400 text-2xs font-extrabold rounded-lg transition">+ Browse Contacts</button>
+            </div>
+
+            <!-- Active List -->
+            <div class="grid grid-cols-1 gap-1.5">
+              <template x-for="ch in filteredChats" :key="ch.number">
+                <div class="flex items-center justify-between p-3 rounded-2xl border border-gray-500/0 hover:border-gray-100 dark:hover:border-zinc-900 hover:bg-gray-50/60 dark:hover:bg-zinc-900/80 cursor-pointer group transition duration-200"
+                     @click="openChat(ch)">
+                  
+                  <div class="flex items-center space-x-3">
+                    <!-- Contact avatar icon -->
+                    <div class="relative w-11 h-11 rounded-full overflow-visible shrink-0 bg-gray-100 dark:bg-zinc-800">
+                      <img :src="getAvatarUrl(ch.avatar)" class="w-full h-full rounded-full object-cover border border-gray-100 dark:border-zinc-800" />
+                      <div x-show="ch.isOnline" class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-white dark:border-zinc-950 rounded-full shadow-md"></div>
+                    </div>
+
+                    <!-- Details -->
+                    <div class="space-y-0.5">
+                      <div class="flex items-center space-x-1.5">
+                        <span class="text-sm font-semibold text-gray-800 dark:text-zinc-200 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition" x-text="ch.name"></span>
+                        <span x-show="ch.isGroup" class="text-3xs bg-purple-50 dark:bg-purple-950/40 text-purple-600/90 dark:text-purple-400 font-extrabold border border-purple-100 dark:border-purple-900/35 px-1.5 py-0.2 rounded">GROUP</span>
+                        <span x-show="ch.number === '+1000'" class="text-3xs bg-brand-500/10 text-brand-500 font-extrabold border border-brand-500/25 px-1.5 py-0.2 rounded">AI BOT</span>
+                      </div>
+                      <p class="text-xs text-gray-400 dark:text-zinc-500 truncate max-w-[160px] md:max-w-xs" x-html="ch.lastMessage || 'No messages yet'"></p>
+                    </div>
+                  </div>
+
+                  <!-- Badges / indicators -->
+                  <div class="flex flex-col items-end space-y-1 shrink-0">
+                    <span class="text-3xs text-gray-400 dark:text-zinc-650" x-text="ch.lastMessageTime"></span>
+                    <span x-show="ch.unreadCount > 0" class="w-4.5 h-4.5 rounded-full bg-brand-500 text-white flex items-center justify-center text-3xs font-extrabold" x-text="ch.unreadCount"></span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= GROUPS TAB ================= -->
+        <div x-show="currentTab === 'groups'" class="space-y-4">
+          <div class="flex justify-between items-center px-1">
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Chat Groups</h3>
+            <button @click="newGroupModal = true" class="h-8 px-3 bg-brand-500 hover:bg-brand-600 text-white text-2xs font-bold rounded-lg shadow-md active:scale-95 transition flex items-center space-x-1">
+              <span class="material-symbols-outlined text-sm">group_add</span>
+              <span>Create Group</span>
+            </button>
+          </div>
+
+          <!-- Empty state -->
+          <div x-show="groupChats.length === 0" class="flex flex-col items-center justify-center text-center py-16 px-4 space-y-3">
+            <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-zinc-800">diversity_3</span>
+            <div>
+              <p class="text-sm font-semibold text-gray-500 dark:text-zinc-400">No Groups Found</p>
+              <p class="text-xs text-gray-400 dark:text-zinc-650 mt-1">Organize family, coworkers, or developers into a single workspace chat!</p>
+            </div>
+            <button @click="newGroupModal = true" class="h-8.5 px-4 bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/35 text-brand-600 dark:text-brand-400 text-2xs font-extrabold rounded-lg transition">Create First Group</button>
+          </div>
+
+          <!-- Group Card Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" x-show="groupChats.length > 0">
+            <template x-for="g in groupChats" :key="g.number">
+              <div @click="openChat(g)" class="p-4 rounded-2xl border border-gray-101 dark:border-zinc-900 bg-gray-50/40 dark:bg-zinc-900/40 hover:bg-gray-50 dark:hover:bg-zinc-900 hover:border-brand-300 dark:hover:border-brand-900 cursor-pointer transition">
+                <div class="flex items-center space-x-3.5">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-300 to-emerald-500 text-white flex items-center justify-center font-bold text-lg shadow-inner">
+                    <span class="material-symbols-outlined text-2xl">diversity_3</span>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold text-gray-850 dark:text-zinc-200" x-text="g.name"></h4>
+                    <p class="text-2xs text-gray-400 dark:text-zinc-650 mt-0.5" x-text="g.bio || 'Group discussion...'"></p>
+                  </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-gray-101 dark:border-zinc-900 flex justify-between items-center text-3xs text-gray-400 dark:text-zinc-650">
+                  <span x-text="`${conversations[g.number]?.length || 0} messages`"></span>
+                  <span class="text-brand-500 dark:text-brand-450 hover:underline">Open Room →</span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- ================= STATUS TAB ================= -->
+        <div x-show="currentTab === 'status'" class="space-y-4">
+          <div class="flex justify-between items-center mb-1">
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Status / Story Updates</h3>
+            <button @click="promptPostStatus()" class="h-8 px-3.5 bg-brand-500 hover:bg-brand-600 text-white text-2xs font-bold rounded-lg shadow-md transition flex items-center space-x-1">
+              <span class="material-symbols-outlined text-sm">add_circle</span>
+              <span>Post Status</span>
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="text-xs text-gray-400 dark:text-zinc-500">Statuses expire automatically and allow sharing text memories with your contacts. Click to view.</div>
+            
+            <div class="divide-y divide-gray-101 dark:divide-zinc-900 border border-gray-101 dark:border-zinc-900 rounded-2xl bg-white dark:bg-zinc-950 overflow-hidden">
+              <template x-for="st in statuses" :key="st.id">
+                <div @click="viewStatus(st)" class="flex items-center space-x-3.5 p-3.5 hover:bg-gray-50/60 dark:hover:bg-zinc-900/50 cursor-pointer transition">
+                  <div class="w-11 h-11 rounded-full p-0.5 border-2 border-brand-500 shrink-0">
+                    <img :src="st.avatar" class="w-full h-full rounded-full object-cover" />
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold text-gray-850 dark:text-zinc-250" x-text="st.name"></p>
+                    <p class="text-2xs text-gray-400 dark:text-zinc-650 truncate mt-0.5" x-text="`Posted at ${st.time}`"></p>
+                  </div>
+                  <span class="material-symbols-outlined text-gray-300 dark:text-zinc-700 text-sm">chevron_right</span>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= CONTACTS TAB ================= -->
+        <div x-show="currentTab === 'contacts'" class="space-y-4">
+          <div class="flex justify-between items-center px-1">
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Contact Directory</h3>
+            <button @click="newContactModal = true" class="h-8 px-3 bg-brand-500 hover:bg-brand-600 text-white text-2xs font-bold rounded-lg shadow-md transition flex items-center space-x-1">
+              <span class="material-symbols-outlined text-sm">person_add</span>
+              <span>Add Contact</span>
+            </button>
+          </div>
+
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+              <span class="material-symbols-outlined text-sm">search</span>
+            </span>
+            <input type="text" x-model="contactSearchQuery" placeholder="Search directory..." 
+                   class="w-full pl-9 pr-4 h-9.5 bg-gray-50 dark:bg-zinc-900 border border-gray-101 dark:border-zinc-800 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
+          </div>
+
+          <div class="space-y-1">
+            <template x-for="c in filteredContacts" :key="c.number">
+              <div @click="startChatWithContact(c)" class="flex items-center justify-between p-3.5 hover:bg-gray-50 dark:hover:bg-zinc-900/80 cursor-pointer rounded-2xl group transition duration-150">
+                <div class="flex items-center space-x-3">
+                  <div class="w-11 h-11 rounded-full bg-zinc-101 dark:bg-zinc-800 relative grow-0">
+                    <img :src="getAvatarUrl(c.avatar)" class="w-full h-full rounded-full object-cover" />
+                    <div x-show="c.isOnline" class="absolute bottom-0 right-0 w-3.2 h-3.2 bg-emerald-500 border-2 border-white dark:border-zinc-950 rounded-full"></div>
+                  </div>
+                  <div>
+                    <div class="flex items-center space-x-1.5">
+                      <p class="text-sm font-bold text-gray-850 dark:text-zinc-200 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition" x-text="c.name"></p>
+                      <span x-show="c.number === '+1000'" class="text-3xs bg-brand-500/10 text-brand-500 border border-brand-500/25 px-1 py-0.2 rounded font-extrabold">BOT</span>
+                    </div>
+                    <p class="text-2xs text-gray-400 dark:text-zinc-500 truncate" x-text="c.status || c.number"></p>
+                  </div>
+                </div>
+                <span class="material-symbols-outlined text-transparent group-hover:text-brand-500 text-base transition">forum</span>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- ================= PROFILE TAB ================= -->
+        <div x-show="currentTab === 'profile'" class="space-y-6 max-w-sm mx-auto py-4">
+          <div class="flex flex-col items-center text-center space-y-3.5 relative">
+            <div class="w-24 h-24 rounded-full relative p-1 border-2 border-brand-500">
+              <img :src="getAvatarUrl(currentUser?.avatar)" class="w-full h-full rounded-full object-cover bg-gray-100 dark:bg-zinc-800" />
+              <button @click="cycleAvatar()" class="absolute bottom-0.5 right-0.5 w-7.5 h-7.5 rounded-full bg-zinc-950 hover:bg-brand-500 text-white flex items-center justify-center border border-zinc-800 shadow-md transition" title="Change Avatar">
+                <span class="material-symbols-outlined text-sm">cached</span>
+              </button>
+            </div>
+            
+            <div>
+              <h3 class="text-lg font-bold text-gray-905 dark:text-white" x-text="currentUser?.name"></h3>
+              <p class="text-2xs font-mono text-gray-400 dark:text-zinc-650 mt-0.5" x-text="currentUser?.phoneNumber"></p>
+            </div>
+          </div>
+
+          <!-- Edit Block -->
+          <div class="p-5 border border-gray-101 dark:border-zinc-900 bg-gray-50/50 dark:bg-zinc-900/30 rounded-2xl space-y-4">
+            <div>
+              <label class="block text-3xs font-black uppercase text-gray-400 dark:text-zinc-650 tracking-wider mb-1">Display Name</label>
+              <input type="text" x-model="currentUser.name" @change="saveProfileChange" 
+                     class="w-full h-10 px-3 bg-white dark:bg-zinc-900 border border-gray-101 dark:border-zinc-800 text-xs rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" />
+            </div>
+
+            <div>
+              <label class="block text-3xs font-black uppercase text-gray-400 dark:text-zinc-650 tracking-wider mb-1">Bio / status</label>
+              <input type="text" x-model="currentUser.bio" @change="saveProfileChange" 
+                     class="w-full h-10 px-3 bg-white dark:bg-zinc-900 border border-gray-101 dark:border-zinc-800 text-xs rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" />
+            </div>
+
+            <div>
+              <label class="block text-3xs font-black uppercase text-gray-400 dark:text-zinc-650 tracking-wider mb-1">Password</label>
+              <input type="password" x-model="currentUser.password" @change="saveProfileChange" 
+                     class="w-full h-10 px-3 bg-white dark:bg-zinc-900 border border-gray-101 dark:border-zinc-800 text-xs rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" />
+            </div>
+          </div>
+          
+          <button @click="logOut" class="w-full h-10.5 bg-red-50 hover:bg-red-100 dark:bg-red-950/20 text-red-650 dark:text-red-400 font-bold text-xs rounded-xl active:scale-98 transition flex items-center justify-center space-x-1 border border-red-200 dark:border-red-950/40">
+            <span class="material-symbols-outlined text-sm">logout</span>
+            <span>Safely Sign Out</span>
+          </button>
+        </div>
+
+        <!-- ================= SETTINGS TAB ================= -->
+        <div x-show="currentTab === 'settings'" class="space-y-5 max-w-sm mx-auto py-2">
+          <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest px-1">Application Preferences</h3>
+          
+          <div class="border border-gray-101 dark:border-zinc-900 rounded-2xl bg-white dark:bg-zinc-950 divide-y divide-gray-101 dark:divide-zinc-900 overflow-hidden text-xs">
+            <!-- Theme Toggle -->
+            <div class="flex items-center justify-between p-4">
+              <div class="space-y-0.5">
+                <p class="font-bold text-gray-800 dark:text-zinc-200">Dark Visual Studio</p>
+                <p class="text-3xs text-gray-400 dark:text-zinc-650 font-medium">Eye Safe deep night layout themes</p>
+              </div>
+              <button @click="isDarkMode = !isDarkMode" class="w-11 h-6 rounded-full relative outline-none transition border duration-200" 
+                      :class="isDarkMode ? 'bg-brand-500 border-brand-600' : 'bg-gray-100 border-gray-200'">
+                <div class="w-4.5 h-4.5 rounded-full bg-white shadow-inner absolute top-[3px] transition-all" 
+                     :class="isDarkMode ? 'left-[21px]' : 'left-[3px]'"></div>
+              </button>
+            </div>
+
+            <!-- Notifications sound toggle -->
+            <div class="flex items-center justify-between p-4">
+              <div class="space-y-0.5">
+                <p class="font-bold text-gray-800 dark:text-zinc-200">System Notification Waves</p>
+                <p class="text-3xs text-gray-400 dark:text-zinc-655 font-medium">Sound chime alert updates</p>
+              </div>
+              <button @click="notificationSounds = !notificationSounds" class="w-11 h-6 rounded-full relative outline-none transition border duration-200"
+                      :class="notificationSounds ? 'bg-brand-500 border-brand-600' : 'bg-gray-100 border-gray-200'">
+                <div class="w-4.5 h-4.5 rounded-full bg-white shadow-inner absolute top-[3px] transition-all" 
+                     :class="notificationSounds ? 'left-[21px]' : 'left-[3px]'"></div>
+              </button>
+            </div>
+
+            <!-- Simulated backup -->
+            <div @click="backupData" class="flex items-center justify-between p-4 hover:bg-gray-50/60 dark:hover:bg-zinc-900/50 cursor-pointer transition">
+              <div class="space-y-0.5">
+                <p class="font-bold text-gray-800 dark:text-zinc-200">Automated Cloud Backups</p>
+                <p class="text-3xs text-gray-400 dark:text-zinc-650 font-medium">Export messages database state to download</p>
+              </div>
+              <span class="material-symbols-outlined text-gray-400 dark:text-zinc-700">backup</span>
+            </div>
+            
+            <!-- Gemini status -->
+            <div class="p-4 space-y-2">
+              <p class="font-bold text-gray-800 dark:text-zinc-200">Google Gemini AI Engine</p>
+              <div class="p-3 bg-gray-50 dark:bg-zinc-900 rounded-xl space-y-1 border border-gray-101 dark:border-zinc-850">
+                <div class="flex justify-between text-2xs mb-1.5">
+                  <span class="text-zinc-500">API Status:</span>
+                  <span x-text="aiApiKey ? 'Active (Ready)' : 'Inactive (Simulation Fallback)'" 
+                        :class="aiApiKey ? 'text-emerald-500 font-bold' : 'text-amber-500 font-semibold'"></span>
+                </div>
+                <div class="relative">
+                  <input type="password" x-model="aiApiKey" placeholder="Custom API Key (or loaded via system)" 
+                         class="w-full text-2xs bg-white dark:bg-zinc-950 px-2 py-1.5 pr-8 border border-gray-200 dark:border-zinc-800 rounded outline-none text-zinc-700 dark:text-zinc-300 placeholder-zinc-550 focus:border-brand-500 transition" />
+                  <span class="material-symbols-outlined text-xs text-zinc-400 absolute right-1.5 top-2.2">key</span>
+                </div>
+                <p class="text-3xs text-gray-400 dark:text-zinc-650">The app automatically matches key variables from Android Studio Studio workspace environment secrets, to offer unlimited AI help!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Nav Bar for Mobile -->
+      <nav class="md:hidden fixed bottom-0 left-0 right-0 h-16 border-t border-gray-101 dark:border-zinc-900 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md flex justify-around items-center px-4 z-20 shrink-0">
+        <button @click="currentTab = 'chats'" :class="currentTab === 'chats' ? 'text-brand-500' : 'text-gray-400'" class="flex flex-col items-center space-y-0.5">
+          <span class="material-symbols-outlined text-[22px] font-semibold">conversation</span>
+          <span class="text-3xs font-extrabold tracking-tight">Chats</span>
+        </button>
+
+        <button @click="currentTab = 'groups'" :class="currentTab === 'groups' ? 'text-brand-500' : 'text-gray-400'" class="flex flex-col items-center space-y-0.5">
+          <span class="material-symbols-outlined text-[22px] font-semibold">groups</span>
+          <span class="text-3xs font-extrabold tracking-tight">Groups</span>
+        </button>
+
+        <button @click="currentTab = 'status'" :class="currentTab === 'status' ? 'text-brand-500' : 'text-gray-400'" class="flex flex-col items-center space-y-0.5">
+          <span class="material-symbols-outlined text-[22px] font-semibold">circle_notifications</span>
+          <span class="text-3xs font-extrabold tracking-tight">Stories</span>
+        </button>
+
+        <button @click="currentTab = 'contacts'" :class="currentTab === 'contacts' ? 'text-brand-500' : 'text-gray-400'" class="flex flex-col items-center space-y-0.5">
+          <span class="material-symbols-outlined text-[22px] font-semibold">contact_page</span>
+          <span class="text-3xs font-extrabold tracking-tight">Contacts</span>
+        </button>
+
+        <button @click="currentTab = 'profile'" :class="currentTab === 'profile' ? 'text-brand-500' : 'text-gray-400'" class="flex flex-col items-center space-y-0.5">
+          <img :src="getAvatarUrl(currentUser?.avatar)" class="w-5.5 h-5.5 rounded-full object-cover border border-gray-200 dark:border-zinc-800" />
+          <span class="text-3xs font-extrabold tracking-tight">Profile</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Right Chat Overlay (Chat Window) -->
+    <div x-show="activeContactNumber" 
+         class="absolute md:relative inset-0 w-full h-full md:w-[480px] md:border-l border-gray-101 dark:border-zinc-900 bg-white dark:bg-zinc-950 flex flex-col z-30 slide-over shadow-2xl"
+         x-transition:enter="transform transition ease-out duration-300"
+         x-transition:enter-start="translate-x-full"
+         x-transition:enter-end="translate-x-0"
+         x-transition:leave="transform transition ease-in duration-200"
+         x-transition:leave-start="translate-x-0"
+         x-transition:leave-end="translate-x-full">
+         
+         <template x-if="activeChat">
+           <div class="w-full h-full flex flex-col overflow-hidden relative">
+             <!-- Active call overlay -->
+             <div x-show="activeCall" class="absolute inset-0 bg-zinc-950 text-white flex flex-col items-center justify-between py-14 px-6 z-50 transition" x-transition>
+               <div class="flex flex-col items-center space-y-4 text-center mt-6">
+                 <!-- Pulse Avatar -->
+                 <div class="relative w-28 h-28 flex items-center justify-center">
+                   <div class="pulse-ring absolute inset-0 w-full h-full"></div>
+                   <img :src="getAvatarUrl(activeChat.avatar)" class="w-24 h-24 rounded-full border border-zinc-800 z-10 object-cover" />
+                 </div>
+                 
+                 <div>
+                   <h3 class="text-xl font-bold" x-text="activeChat.name"></h3>
+                   <p class="text-xs text-zinc-400 font-medium tracking-wide mt-1 animate-pulse" x-text="activeCallStatus text-uppercase"></p>
+                 </div>
+               </div>
+               
+               <!-- Video streaming mockup -->
+               <div x-show="activeCall?.type === 'video' && activeCall?.status === 'active'" class="w-full max-w-[280px] h-40 rounded-xl border border-zinc-850 bg-zinc-900 relative flex items-center justify-center overflow-hidden">
+                 <span class="material-symbols-outlined text-red-500 animate-pulse text-2xl absolute top-3 right-3">radio_button_checked</span>
+                 <p class="text-2xs text-zinc-400 uppercase tracking-widest font-mono">Simulating Stream...</p>
+                 <div class="absolute bottom-2 left-2 w-14 h-18 rounded border border-zinc-700 bg-zinc-950/80 p-0.5 overflow-hidden">
+                   <img :src="getAvatarUrl(currentUser?.avatar)" class="w-full h-full object-cover rounded" />
+                 </div>
+               </div>
+
+               <!-- Active Call timer -->
+               <p class="text-sm font-mono font-bold tracking-wider text-green-400 shadow-md bg-zinc-900/60 px-4 py-1.5 rounded-full" x-show="activeCall?.status === 'active'" x-text="activeCall?.timer"></p>
+
+               <!-- Controls -->
+               <div class="flex items-center space-x-6 z-10">
+                 <!-- Mute mic -->
+                 <button @click="toggleCallMic()" class="w-12 h-12 rounded-full border border-zinc-800 flex items-center justify-center hover:bg-zinc-900 transition"
+                         :class="callSettings.muteMic ? 'text-red-400' : 'text-zinc-300'">
+                   <span class="material-symbols-outlined text-lg" x-text="callSettings.muteMic ? 'mic_off' : 'mic'"></span>
+                 </button>
+                 
+                 <!-- Hang up -->
+                 <button @click="endCall()" class="w-14 h-14 rounded-full bg-red-600 border border-red-700 shadow-xl flex items-center justify-center text-white active:scale-90 transition">
+                   <span class="material-symbols-outlined text-2xl font-bold">call_end</span>
+                 </button>
+
+                 <!-- Speaker -->
+                 <button @click="toggleCallSpeaker()" class="w-12 h-12 rounded-full border border-zinc-800 flex items-center justify-center hover:bg-zinc-900 transition"
+                         :class="callSettings.speakerOn ? 'text-green-400' : 'text-zinc-300'">
+                   <span class="material-symbols-outlined text-lg" x-text="callSettings.speakerOn ? 'volume_up' : 'volume_down'"></span>
+                 </button>
+               </div>
+             </div>
+
+             <!-- Chat window Header -->
+             <div class="h-16 shrink-0 flex items-center justify-between px-4 border-b border-gray-101 dark:border-zinc-900 bg-gray-50/20 dark:bg-zinc-900/40 relative">
+               <div class="flex items-center space-x-3">
+                 <button @click="closeChat()" class="p-1.5 hover:bg-gray-150 dark:hover:bg-zinc-900 text-gray-500 rounded-full transition">
+                   <span class="material-symbols-outlined text-sm">arrow_back</span>
+                 </button>
+                 
+                 <div class="relative w-10 h-10 shrink-0">
+                   <img :src="getAvatarUrl(activeChat.avatar)" class="w-full h-full rounded-full object-cover" />
+                   <div x-show="activeChat.isOnline" class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-zinc-950 rounded-full"></div>
+                 </div>
+
+                 <div>
+                   <h3 class="text-sm font-bold text-gray-905 dark:text-white" x-text="activeChat.name"></h3>
+                   <span class="text-3xs text-gray-400 font-medium" x-text="activeChat.isOnline ? 'Online' : 'offline'"></span>
+                 </div>
+               </div>
+
+               <!-- Calling triggers -->
+               <div class="flex items-center space-x-1" x-show="!activeChat.isGroup && activeChat.number !== '+1000'">
+                 <button @click="triggerCall('voice')" class="p-2 text-gray-400 hover:text-brand-500 hover:bg-gray-100 dark:hover:bg-zinc-900/60 rounded-full transition" title="Voice Call">
+                   <span class="material-symbols-outlined text-sm">call</span>
+                 </button>
+                 <button @click="triggerCall('video')" class="p-2 text-gray-400 hover:text-brand-500 hover:bg-gray-100 dark:hover:bg-zinc-900/60 rounded-full transition" title="Video Call">
+                   <span class="material-symbols-outlined text-sm">videocam</span>
+                 </button>
+               </div>
+             </div>
+
+             <!-- Messages List Pane -->
+             <div class="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-gray-50/30 dark:bg-zinc-950/20 relative" x-ref="messagesPane" id="messages-pane col-gap">
+               <!-- Auto scroll anchor -->
+               <div class="space-y-4">
+                 
+                 <!-- Empty message list fallback -->
+                 <div x-show="activeConvo.length === 0" class="flex flex-col items-center justify-center p-8 space-y-2 text-center text-gray-400 dark:text-zinc-650 h-58">
+                   <span class="material-symbols-outlined text-2xl">chat</span>
+                   <p class="text-2xs font-semibold">Start of safe chat log</p>
+                   <p class="text-3xs">All messages are saved instantly in offline secure local sandbox storage.</p>
+                 </div>
+
+                 <template x-for="m in activeConvo" :key="m.id">
+                   <div class="flex flex-col" :class="m.isSentByMe ? 'items-end' : 'items-start'">
+                     <!-- Bubble -->
+                     <div class="max-w-[75%] p-3 rounded-2xl relative shadow-sm border" 
+                          :class="m.isSentByMe 
+                            ? 'bg-gradient-to-tr from-brand-500/90 to-emerald-600/90 text-white rounded-br-none border-brand-500/20' 
+                            : 'bg-white dark:bg-zinc-900 text-gray-900 dark:text-zinc-100 rounded-bl-none border-gray-105 dark:border-zinc-800'">
+                       
+                       <!-- Sender label in Group Chat -->
+                       <div x-show="activeChat.isGroup && !m.isSentByMe" class="text-4xs font-bold uppercase tracking-wider text-brand-500 dark:text-brand-400 mb-1" x-text="m.senderName"></div>
+
+                       <!-- Message Body -->
+                       <div class="text-xs break-words" x-html="m.text"></div>
+
+                       <!-- Render Attachment Image if any -->
+                       <div x-if="m.mediaUri" class="mt-2 text-center rounded-lg border border-gray-200 dark:border-zinc-800 overflow-hidden cursor-pointer" @click="expandMediaImage(m.mediaUri)">
+                         <img :src="m.mediaUri" class="max-w-full h-auto object-cover max-h-48 hover:scale-101 transition inline-block rounded" />
+                       </div>
+
+                       <!-- Render Voice Attachment if any -->
+                       <div x-show="m.messageType === 'voice'" class="mt-2 p-1.5 bg-zinc-950/20 dark:bg-zinc-950/40 rounded-xl flex items-center space-x-2 w-38">
+                         <button @click="simulateVoicePlay()" class="w-6.5 h-6.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white flex items-center justify-center text-2xs outline-none shadow-md">
+                           <span class="material-symbols-outlined text-[13px]">play_arrow</span>
+                         </button>
+                         <div class="flex-1 flex space-x-0.4 h-4 items-center">
+                           <div class="w-1 h-2.5 bg-brand-500 rounded animate-pulse"></div>
+                           <div class="w-1 h-3.5 bg-brand-500 rounded animate-pulse duration-500"></div>
+                           <div class="w-1 h-1 bg-brand-500 rounded"></div>
+                           <div class="w-1 h-4 bg-brand-500 rounded animate-pulse duration-700"></div>
+                           <div class="w-1 h-2 bg-brand-500 rounded"></div>
+                         </div>
+                         <span class="text-3xs font-mono select-none pr-1" :class="m.isSentByMe ? 'text-zinc-200' : 'text-zinc-400'">0:04</span>
+                       </div>
+
+                       <!-- Document Placeholder Attachment -->
+                       <div x-show="m.messageType === 'doc'" class="mt-2 p-2 bg-gray-50/50 dark:bg-zinc-950/50 rounded-xl flex items-center space-x-2 border border-gray-150 dark:border-zinc-850">
+                         <span class="material-symbols-outlined text-red-500 text-xl">picture_as_pdf</span>
+                         <div class="min-w-0 flex-1">
+                           <p class="text-3xs font-bold text-gray-700 dark:text-zinc-300 truncate">Workspace_Resume.pdf</p>
+                           <p class="text-4xs text-gray-400 dark:text-zinc-650" x-text="m.mediaSize || '425 KB'"></p>
+                         </div>
+                         <span class="material-symbols-outlined text-xs text-gray-400 dark:text-zinc-600 hover:text-brand-500 cursor-pointer">download</span>
+                       </div>
+
+                       <!-- Timestamp / Status footer -->
+                       <div class="flex justify-between items-center text-3xs mt-1.5" :class="m.isSentByMe ? 'text-zinc-200/80' : 'text-gray-400 dark:text-zinc-500'">
+                         <span class="font-mono text-4xs" x-text="m.timestamp"></span>
+                         <div x-show="m.isSentByMe" class="flex items-center space-x-0.5 ml-1 select-none">
+                           <span class="material-symbols-outlined text-2xs text-brand-200 dark:text-emerald-300">done_all</span>
+                         </div>
+                       </div>
+                     </div>
+                   </div>
+                 </template>
+                 
+                 <!-- Dynamic typing placeholder -->
+                 <div x-show="isTyping" class="flex items-center space-x-2 max-w-[60%] p-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-105 dark:border-zinc-850 rounded-bl-none text-xs text-gray-400 dark:text-zinc-500">
+                   <div class="flex space-x-1 py-1 px-1">
+                     <span class="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-600 animate-bounce"></span>
+                     <span class="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-600 animate-bounce [animation-delay:0.2s]"></span>
+                     <span class="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-600 animate-bounce [animation-delay:0.4s]"></span>
+                   </div>
+                   <span class="text-3xs" x-text="`${activeChat.name} is typing...`"></span>
+                 </div>
+               </div>
+             </div>
+
+             <!-- In-Chat Attachment Expand panel -->
+             <div x-show="showAttachmentPanel" class="p-3 bg-gray-50/90 dark:bg-zinc-900 border-t border-gray-101 dark:border-zinc-855 grid grid-cols-4 gap-2 absolute bottom-14 left-0 right-0 z-40 shadow-inner" x-transition>
+               <!-- Image preset selection -->
+               <button @click="attachMockImage('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80')" class="p-2 border border-gray-200 dark:border-zinc-800 rounded bg-white dark:bg-zinc-950 hover:bg-brand-50 transition flex flex-col items-center">
+                 <span class="material-symbols-outlined text-emerald-500 text-lg">landscape</span>
+                 <span class="text-4xs font-bold text-gray-500 shrink-0">Landscape</span>
+               </button>
+               <button @click="attachMockImage('https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=400&q=80')" class="p-2 border border-gray-200 dark:border-zinc-800 rounded bg-white dark:bg-zinc-950 hover:bg-brand-50 transition flex flex-col items-center">
+                 <span class="material-symbols-outlined text-blue-500 text-lg">code</span>
+                 <span class="text-4xs font-bold text-gray-500 shrink-0">Laptop</span>
+               </button>
+               <!-- Simulated Voice messages -->
+               <button @click="startRecordVoice()" class="p-2 border border-gray-200 dark:border-zinc-800 rounded bg-white dark:bg-zinc-950 hover:bg-orange-50 transition flex flex-col items-center">
+                 <span class="material-symbols-outlined text-orange-500 text-lg">mic_none</span>
+                 <span class="text-4xs font-bold text-gray-500 shrink-0">Audio Node</span>
+               </button>
+               <!-- Document selection -->
+               <button @click="attachMockDoc()" class="p-2 border border-gray-200 dark:border-zinc-800 rounded bg-white dark:bg-zinc-950 hover:bg-red-50 transition flex flex-col items-center">
+                 <span class="material-symbols-outlined text-red-500 text-lg">description</span>
+                 <span class="text-4xs font-bold text-gray-500 shrink-0">PDF File</span>
+               </button>
+             </div>
+
+             <!-- Recording Voice Overlay in input panel -->
+             <div x-show="recordState.recording" class="h-14 bg-orange-50 dark:bg-orange-950/20 px-4 border-t border-orange-200 border-dashed dark:border-orange-950/50 flex justify-between items-center z-40">
+               <div class="flex items-center space-x-2.5">
+                 <span class="w-3 h-3 rounded-full bg-red-600 animate-pulse"></span>
+                 <span class="text-xs text-orange-700 dark:text-orange-300 font-bold font-mono" x-text="`Voice clip recording... ${recordState.seconds}s`"></span>
+               </div>
+               <div class="flex items-center space-x-2">
+                 <button @click="cancelRecordVoice()" class="h-8 px-2.5 text-3xs font-extrabold text-red-500 uppercase">Cancel</button>
+                 <button @click="saveRecordVoice()" class="h-8.5 px-3 bg-orange-500 text-white rounded-lg text-3xs font-black uppercase">Send Audio</button>
+               </div>
+             </div>
+
+             <!-- Message Entry Bar -->
+             <div x-show="!recordState.recording" class="h-14 bg-white dark:bg-zinc-950 border-t border-gray-101 dark:border-zinc-900 shrink-0 px-3 flex items-center space-x-2 z-45">
+               <!-- Clip attachment action -->
+               <button @click="showAttachmentPanel = !showAttachmentPanel" class="p-1.8 text-gray-400 hover:text-brand-500 dark:hover:text-zinc-350 bg-gray-50 hover:bg-gray-100 dark:bg-zinc-900 dark:hover:bg-zinc-850 rounded-xl transition">
+                 <span class="material-symbols-outlined text-base" x-text="showAttachmentPanel ? 'close' : 'add'"></span>
+               </button>
+
+               <form @submit.prevent="sendMessage" class="flex-1 flex items-center space-x-2">
+                 <input type="text" x-model="messageText" placeholder="Start typing your message..." 
+                        class="flex-1 h-9.5 px-4 bg-gray-50 dark:bg-zinc-900 border border-gray-101 dark:border-zinc-850 rounded-xl focus:outline-none focus:ring-1 focus:ring-brand-500 text-xs text-gray-800 dark:text-zinc-200 placeholder-zinc-550 transition" />
+                 
+                 <button type="submit" class="w-9.5 h-9.5 bg-brand-500 hover:bg-brand-600 text-white shadow-md rounded-xl flex items-center justify-center active:scale-95 transition shrink-0">
+                   <span class="material-symbols-outlined text-sm font-black text-white">send</span>
+                 </button>
+               </form>
+             </div>
+           </div>
+         </template>
+    </div>
+
+  </div>
+
+
+  <!-- ================= MODALS & OVERLAYS ================= -->
+  
+  <!-- Add Contact Model -->
+  <div x-show="newContactModal" class="fixed inset-0 w-full h-full bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-transition>
+    <div class="w-full max-w-sm bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl p-5 border border-gray-150 dark:border-zinc-800 space-y-4" @click.away="newContactModal = false">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Save New Contact</h3>
+        <button @click="newContactModal = false" class="text-gray-400 hover:text-zinc-150"><span class="material-symbols-outlined text-sm">close</span></button>
+      </div>
+
+      <form @submit.prevent="addContactSubmit" class="space-y-3.5 text-xs">
+        <div>
+          <label class="block text-3xs font-semibold text-gray-400 dark:text-zinc-550 uppercase mb-1">Full Name</label>
+          <input type="text" x-model="newContactName" required placeholder="E.g. Tasnim Farabi"
+                 class="w-full h-10 px-3 bg-gray-50 dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-3xs font-semibold text-gray-400 dark:text-zinc-550 uppercase mb-1">Phone Number</label>
+          <input type="tel" x-model="newContactNumber" required placeholder="E.g. +8801999999"
+                 class="w-full h-10 px-3 bg-gray-50 dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-3xs font-semibold text-gray-400 dark:text-zinc-550 uppercase mb-1">Bio / status</label>
+          <input type="text" x-model="newContactBio" placeholder="E.g. Happy writing scripts..."
+                 class="w-full h-10 px-3 bg-gray-50 dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" />
+        </div>
+
+        <button type="submit" class="w-full h-10.5 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-xl shadow shadow-brand-550/20 active:scale-98 transition mt-1">
+          Save Contact
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Group Modal -->
+  <div x-show="newGroupModal" class="fixed inset-0 w-full h-full bg-zinc-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-transition>
+    <div class="w-full max-w-sm bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl p-5 border border-gray-155 dark:border-zinc-800 space-y-4" @click.away="newGroupModal = false">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Create Group Chat</h3>
+        <button @click="newGroupModal = false" class="text-gray-400 hover:text-zinc-150"><span class="material-symbols-outlined text-sm">close</span></button>
+      </div>
+
+      <form @submit.prevent="createGroupSubmit" class="space-y-4 text-xs">
+        <div>
+          <label class="block text-3xs font-semibold text-gray-400 dark:text-zinc-550 uppercase mb-1">Group Name</label>
+          <input type="text" x-model="newGroupName" required placeholder="E.g. Development Squad 🚀"
+                 class="w-full h-10 px-3 bg-gray-50 dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-3xs font-semibold text-gray-400 dark:text-zinc-550 uppercase mb-1">Group Description</label>
+          <input type="text" x-model="newGroupBio" placeholder="E.g. Code reviews and system architectures..."
+                 class="w-full h-10 px-3 bg-gray-50 dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-3xs font-semibold text-gray-400 dark:text-zinc-550 uppercase mb-1">Choose Members</label>
+          <div class="max-h-36 overflow-y-auto border border-gray-105 dark:border-zinc-800 rounded-xl p-2 bg-gray-50 dark:bg-zinc-950 divide-y divide-gray-101 dark:divide-zinc-900">
+            <template x-for="c in contacts.filter(x => x.number !== '+1000')" :key="c.number">
+              <label class="flex items-center space-x-3 py-2 cursor-pointer select-none">
+                <input type="checkbox" :value="c.number" x-model="newGroupMembers" class="rounded text-brand-550 focus:ring-brand-500" />
+                <span class="text-2xs font-bold text-gray-800 dark:text-zinc-250 animate-fade" x-text="c.name"></span>
+              </label>
+            </template>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full h-10.5 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-xl shadow active:scale-98 transition">
+          Create Awesome Group
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Status Viewer Modal -->
+  <div x-show="statusViewerModal" class="fixed inset-0 w-full h-full bg-zinc-955 z-[100] flex flex-col justify-between py-12 px-5" x-transition>
+    <div class="flex justify-between items-center w-full max-w-sm mx-auto">
+      <div class="flex items-center space-x-2">
+        <div class="w-9 h-9 rounded-full overflow-hidden bg-zinc-800">
+          <img :src="activeStory?.avatar" class="w-full h-full object-cover" />
+        </div>
+        <div>
+          <h4 class="text-2xs font-bold text-white" x-text="activeStory?.name"></h4>
+          <span class="text-3xs text-zinc-400" x-text="activeStory?.time"></span>
+        </div>
+      </div>
+      <button @click="statusViewerModal = false" class="p-1 px-2.5 rounded bg-zinc-800/80 text-white text-xs hover:bg-zinc-750 transition border border-zinc-700/50">Close</button>
+    </div>
+
+    <!-- Active story card -->
+    <div class="flex-1 flex items-center justify-center max-w-sm mx-auto p-4 relative">
+      <div class="w-full h-72 rounded-2xl shadow-xl flex flex-col items-center justify-center p-6 text-center select-none text-white relative animate-pulse"
+           :class="activeStory?.backColor || 'bg-gradient-to-tr from-brand-700 to-emerald-600'">
+        
+        <span class="material-symbols-outlined text-3xl text-white/50 mb-4">comment</span>
+        <p class="text-base font-semibold leading-relaxed tracking-wide text-white" x-text="activeStory?.text"></p>
+        
+        <!-- Story Duration ticking indicator bar -->
+        <div class="absolute bottom-4 left-4 right-4 h-1 bg-zinc-800/30 rounded-full overflow-hidden">
+          <div class="h-full bg-white rounded-full transition-all duration-[5000ms] w-0" id="story-progress-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Media Zoom Modal -->
+  <div x-show="zoomImageSrc" class="fixed inset-0 w-full h-full bg-zinc-950/95 z-[101] flex items-center justify-center p-4 cursor-pointer" @click="zoomImageSrc = null" x-transition>
+    <div class="max-w-xl max-h-[85vh] overflow-hidden relative">
+      <img :src="zoomImageSrc" class="max-w-full max-h-[85vh] object-contain rounded-xl" />
+      <button @click="zoomImageSrc = null" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-zinc-900/80 text-white flex items-center justify-center border border-zinc-750 font-bold hover:bg-zinc-800 transition">✕</button>
+    </div>
+  </div>
+
+
+  <!-- ================= LOGIC CONTROLLER ================= -->
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('bartaApp', () => ({
+        // App states
+        currentTab: 'chats',
+        searchQuery: '',
+        contactSearchQuery: '',
+        isDarkMode: true,
+        notificationSounds: true,
+        isTyping: false,
+
+        // Auth form
+        myNumber: null,
+        isSignUp: false,
+        showPassword: false,
+        authName: '',
+        authNumber: '',
+        authPassword: '',
+        authBio: 'Available',
+        currentUser: null,
+
+        // Modals
+        newContactModal: false,
+        newGroupName: '',
+        newGroupBio: '',
+        newGroupMembers: [],
+        newGroupModal: false,
+        statusViewerModal: false,
+        zoomImageSrc: null,
+
+        // Contacts model
+        contacts: [],
+        chats: [],
+        conversations: {},
+
+        // Active chat state
+        activeContactNumber: null,
+        messageText: '',
+        showAttachmentPanel: false,
+
+        // Custom Key
+        aiApiKey: '',
+
+        // Dynamic Status Stories
+        statuses: [],
+        activeStory: null,
+        storyInterval: null,
+
+        // Add Contact form
+        newContactName: '',
+        newContactNumber: '',
+        newContactBio: '',
+
+        // Voice Message recording mock state
+        recordState: {
+          recording: false,
+          seconds: 0,
+          interval: null
+        },
+
+        // Mock calling state
+        activeCall: null,
+        callSettings: {
+          muteMic: false,
+          speakerOn: true
+        },
+        callTimerInterval: null,
+
+        // Initialize state engine
+        initApp() {
+          this.loadFromStorage();
+          this.fetchAndroidKeys();
+        },
+
+        // Look up for Android credentials recursively
+        fetchAndroidKeys() {
+          if (window.AndroidInterface && typeof window.AndroidInterface.getGeminiApiKey === "function") {
+            try {
+              const k = window.AndroidInterface.getGeminiApiKey();
+              if (k && k !== "MY_GEMINI_API_KEY" && k.trim() !== "") {
+                this.aiApiKey = k;
+              }
+            } catch (e) {
+              console.error("Error reading interface key", e);
+            }
+          }
+        },
+
+        // Local Persistence logic
+        loadFromStorage() {
+          // Dark Mode setting
+          if (localStorage.getItem('barta_dark') !== null) {
+            this.isDarkMode = localStorage.getItem('barta_dark') === 'true';
+          }
+          
+          // API key saved in local session
+          if (localStorage.getItem('barta_api_key')) {
+            this.aiApiKey = localStorage.getItem('barta_api_key');
+          }
+
+          // Read active session
+          const sessionNum = localStorage.getItem('barta_session');
+          if (sessionNum) {
+            this.myNumber = sessionNum;
+            const usersMap = JSON.parse(localStorage.getItem('barta_users') || '{}');
+            this.currentUser = usersMap[this.myNumber] || {
+              name: 'John Doe',
+              phoneNumber: this.myNumber,
+              bio: 'Barta user',
+              avatar: 'avatar1'
+            };
+          }
+
+          // Load base contacts
+          const savedContacts = localStorage.getItem('barta_contacts');
+          if (savedContacts) {
+            this.contacts = JSON.parse(savedContacts);
+          } else {
+            this.contacts = [
+              { number: '+1000', name: 'Barta Assistant', bio: 'AI companion, ask me anything!', avatar: 'bot', isOnline: true },
+              { number: '+8801700000001', name: 'Arif Ahmed', bio: 'Coding all night... 🧑‍💻', avatar: 'avatar1', isOnline: true },
+              { number: '+8801811111112', name: 'Nisha Islam', bio: 'At the gym 🏋️‍♀️', avatar: 'avatar2', isOnline: false },
+              { number: '+8801900000003', name: 'Al-Amin Mom', bio: 'Cooking delicious food! 🍲', avatar: 'avatar3', isOnline: true },
+              { number: '+8801511111114', name: 'Workspace Devs', bio: 'Deploying Android update...', avatar: 'avatar4', isOnline: true }
+            ];
+            this.saveContacts();
+          }
+
+          // Load conversations
+          const savedConvos = localStorage.getItem('barta_conversations');
+          const savedChats = localStorage.getItem('barta_chats');
+          if (savedConvos) {
+            this.conversations = JSON.parse(savedConvos);
+          } else {
+            // Initial preloaded friendly help messages
+            this.conversations = {
+              '+1000': [
+                { id: 'bot_init', senderNumber: '+1000', senderName: 'Barta Assistant', text: 'স্বাগতম! (Welcome!) I am Barta, your intelligent messaging assistant. Ask me questions, test layouts, or load Gemini for smart coding support!', timestamp: this.getFormattedTime(), isSentByMe: false }
+              ],
+              '+8801700000001': [
+                { id: 'arif_1', senderNumber: '+8801700000001', senderName: 'Arif Ahmed', text: 'Hey bro, did you write the new single-file HTML layout updates? Code looks extremely responsive!', timestamp: this.getFormattedTime(), isSentByMe: false }
+              ]
+            };
+            this.saveConversations();
+          }
+
+          if (savedChats) {
+            this.chats = JSON.parse(savedChats);
+          } else {
+            this.chats = [
+              { number: '+1005', name: 'Barta Assistant', avatar: 'bot', bio: 'AI companion', isOnline: true, isGroup: false, lastMessage: 'Ask me anything!', lastMessageTime: 'Today', unreadCount: 0 },
+              { number: '+8801700000001', name: 'Arif Ahmed', avatar: 'avatar1', bio: 'Coding...', isOnline: true, isGroup: false, lastMessage: 'Code is responsive!', lastMessageTime: 'Just now', unreadCount: 1 }
+            ];
+            this.saveChats();
+          }
+
+          // Load statuses
+          this.statuses = [
+            { id: 1, name: 'Arif Ahmed', time: '10 mins ago', avatar: this.getAvatarUrl('avatar1'), backColor: 'bg-gradient-to-tr from-cyan-600 to-blue-700', text: 'Designing beautiful UI interfaces is pure art!' },
+            { id: 2, name: 'Nisha Islam', time: '1 hr ago', avatar: this.getAvatarUrl('avatar2'), backColor: 'bg-gradient-to-tr from-purple-600 to-pink-600', text: 'Consistency is much more powerful than sudden bursts of motivation. 🏋️‍♀️' },
+            { id: 3, name: 'Barta News', time: 'Today', avatar: this.getAvatarUrl('bot'), backColor: 'bg-gradient-to-tr from-brand-700 to-emerald-600', text: 'Live hybrid Android package successfully deployed in AI Studio Studio!' }
+          ];
+        },
+
+        // Saving triggers
+        saveContacts() {
+          localStorage.setItem('barta_contacts', JSON.stringify(this.contacts));
+        },
+        saveConversations() {
+          localStorage.setItem('barta_conversations', JSON.stringify(this.conversations));
+        },
+        saveChats() {
+          localStorage.setItem('barta_chats', JSON.stringify(this.chats));
+        },
+
+        // Profile updater
+        saveProfileChange() {
+          const usersMap = JSON.parse(localStorage.getItem('barta_users') || '{}');
+          if (this.myNumber) {
+            usersMap[this.myNumber] = this.currentUser;
+            localStorage.setItem('barta_users', JSON.stringify(usersMap));
+            this.triggerToast('Profile updated locally!');
+          }
+        },
+
+        // Avatar switcher
+        cycleAvatar() {
+          const avatars = ['avatar1', 'avatar2', 'avatar3', 'avatar4', 'bot'];
+          const currentIdx = avatars.indexOf(this.currentUser.avatar || 'avatar1');
+          const nextIdx = (currentIdx + 1) % avatars.length;
+          this.currentUser.avatar = avatars[nextIdx];
+          this.saveProfileChange();
+        },
+
+        // Resolve avatars
+        getAvatarUrl(id) {
+          const maps = {
+            'avatar1': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+            'avatar2': 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80',
+            'avatar3': 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80',
+            'avatar4': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
+            'bot': 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=120&q=80'
+          };
+          return maps[id] || maps['avatar1'];
+        },
+
+        // Authentication submittor
+        authSubmit() {
+          const cleanPhone = this.authNumber.trim();
+          if (!cleanPhone) return;
+
+          const usersMap = JSON.parse(localStorage.getItem('barta_users') || '{}');
+
+          if (this.isSignUp) {
+            // Sign Up
+            const name = this.authName.trim() || 'New User';
+            const nUser = {
+              name: name,
+              phoneNumber: cleanPhone,
+              bio: this.authBio.trim() || 'Available',
+              password: this.authPassword,
+              avatar: 'avatar1'
+            };
+            usersMap[cleanPhone] = nUser;
+            localStorage.setItem('barta_users', JSON.stringify(usersMap));
+            
+            // Auto log in
+            this.myNumber = cleanPhone;
+            this.currentUser = nUser;
+            localStorage.setItem('barta_session', cleanPhone);
+            this.triggerToast('Awesome account created!');
+          } else {
+            // Login Check
+            const existing = usersMap[cleanPhone];
+            if (existing) {
+              if (existing.password === this.authPassword) {
+                this.myNumber = cleanPhone;
+                this.currentUser = existing;
+                localStorage.setItem('barta_session', cleanPhone);
+                this.triggerToast('Welcome back, ' + existing.name + '!');
+              } else {
+                alert('Invalid phone number or password match. Try again!');
+                return;
+              }
+            } else {
+              // Create user silently for fast demo simplicity
+              const dummyUser = {
+                name: 'Workspace Tester',
+                phoneNumber: cleanPhone,
+                bio: 'Demo testing Barta app',
+                password: this.authPassword,
+                avatar: 'avatar2'
+              };
+              usersMap[cleanPhone] = dummyUser;
+              localStorage.setItem('barta_users', JSON.stringify(usersMap));
+              this.myNumber = cleanPhone;
+              this.currentUser = dummyUser;
+              localStorage.setItem('barta_session', cleanPhone);
+              this.triggerToast('Demo session initialized!');
+            }
+          }
+
+          this.loadFromStorage();
+        },
+
+        // Log out
+        logOut() {
+          localStorage.removeItem('barta_session');
+          this.myNumber = null;
+          this.currentUser = null;
+          this.closeChat();
+        },
+
+        // Add contact submission
+        addContactSubmit() {
+          const cleanPhone = this.newContactNumber.trim();
+          const cleanName = this.newContactName.trim();
+          if (!cleanName || !cleanPhone) return;
+
+          // Check duplicate
+          if (this.contacts.some(x => x.number === cleanPhone)) {
+            alert('This contact phone is already registered.');
+            return;
+          }
+
+          const avatars = ['avatar1', 'avatar2', 'avatar3', 'avatar4'];
+          const pickedAvatar = avatars[Math.floor(Math.random() * avatars.length)];
+
+          const newC = {
+            number: cleanPhone,
+            name: cleanName,
+            bio: this.newContactBio.trim() || 'Available',
+            avatar: pickedAvatar,
+            isOnline: Math.random() > 0.5
+          };
+
+          this.contacts.push(newC);
+          this.saveContacts();
+          this.triggerToast('Contact ' + cleanName + ' added successfully!');
+
+          this.newContactName = '';
+          this.newContactNumber = '';
+          this.newContactBio = '';
+          this.newContactModal = false;
+        },
+
+        // Create group chat session
+        createGroupSubmit() {
+          const name = this.newGroupName.trim();
+          if (!name) return;
+
+          const groupId = 'group_' + Date.now();
+          const newG = {
+            number: groupId,
+            name: name,
+            avatar: 'avatar4',
+            bio: this.newGroupBio || 'Discussion Group',
+            isOnline: true,
+            isGroup: true,
+            lastMessage: 'Group room instantiated',
+            lastMessageTime: 'Just now',
+            unreadCount: 0
+          };
+
+          // Add as chat cover
+          this.chats.unshift(newG);
+          this.saveChats();
+
+          // Initialize history
+          this.conversations[groupId] = [
+            { id: Date.now() + '_init', senderNumber: '+1000', senderName: 'Barta System', text: `Group chat Room '${name}' created by user. Enjoy safe discussions!`, timestamp: this.getFormattedTime(), isSentByMe: false }
+          ];
+          this.saveConversations();
+
+          this.newGroupName = '';
+          this.newGroupBio = '';
+          this.newGroupMembers = [];
+          this.newGroupModal = false;
+          this.triggerToast(`Group '${name}' successfully formed!`);
+
+          // Open the group chat instantly
+          this.openChat(newG);
+        },
+
+        // Chat open trigger
+        openChat(chatCover) {
+          this.activeContactNumber = chatCover.number;
+          
+          // Reset unread count
+          chatCover.unreadCount = 0;
+          this.saveChats();
+
+          // Auto-scroll focus delay helper
+          setTimeout(() => {
+            this.scrollMessagesToBottom();
+          }, 120);
+        },
+
+        // Close Chat Overlay
+        closeChat() {
+          this.activeContactNumber = null;
+          this.showAttachmentPanel = false;
+          this.endCall();
+        },
+
+        // Search Filters
+        get filteredChats() {
+          if (!this.searchQuery.trim()) return this.chats;
+          const query = this.searchQuery.toLowerCase();
+          return this.chats.filter(c => c.name.toLowerCase().includes(query) || (c.lastMessage && c.lastMessage.toLowerCase().includes(query)));
+        },
+
+        get groupChats() {
+          return this.chats.filter(c => c.isGroup);
+        },
+
+        get filteredContacts() {
+          if (!this.contactSearchQuery.trim()) return this.contacts;
+          const query = this.contactSearchQuery.toLowerCase();
+          return this.contacts.filter(c => c.name.toLowerCase().includes(query) || c.number.includes(query));
+        },
+
+        get activeChat() {
+          if (!this.activeContactNumber) return null;
+          return this.chats.find(c => c.number === this.activeContactNumber) || this.contacts.find(c => c.number === this.activeContactNumber);
+        },
+
+        get activeConvo() {
+          if (!this.activeContactNumber) return [];
+          if (!this.conversations[this.activeContactNumber]) {
+            this.conversations[this.activeContactNumber] = [];
+          }
+          return this.conversations[this.activeContactNumber];
+        },
+
+        // Send Text Message
+        async sendMessage() {
+          const text = this.messageText.trim();
+          if (!text) return;
+
+          const activeNum = this.activeContactNumber;
+          const userConvo = this.conversations[activeNum] || [];
+
+          const msgId = 'msg_' + Date.now();
+          const sentMsg = {
+            id: msgId,
+            senderNumber: this.myNumber,
+            senderName: this.currentUser?.name || 'Me',
+            text: text,
+            timestamp: this.getFormattedTime(),
+            isSentByMe: true
+          };
+
+          userConvo.push(sentMsg);
+          this.conversations[activeNum] = userConvo;
+          this.saveConversations();
+
+          // Update chat last coverage info
+          this.updateChatCoverMessage(activeNum, text);
+
+          this.messageText = '';
+          this.scrollMessagesToBottom();
+
+          // Auto response delay mock vs true Gemini API trigger
+          if (activeNum === '+1000') {
+            // This is Barta AI Agent
+            this.isTyping = true;
+            this.scrollMessagesToBottom();
+            
+            try {
+              let answer = "";
+              if (this.aiApiKey && this.aiApiKey !== 'MY_GEMINI_API_KEY') {
+                answer = await this.fetchGeminiResult(text, userConvo);
+              } else {
+                answer = await this.fetchSimulatedAiResult(text);
+              }
+              
+              // Add AI response bubble
+              this.addIncomingMessage('+1000', 'Barta Assistant', answer);
+            } catch (err) {
+              this.addIncomingMessage('+1000', 'Barta Assistant', "Error connecting to AI backend. Fallback: Local database sandbox is online and stable! Add a valid Gemini API key in settings for live web interaction.");
+            } finally {
+              this.isTyping = false;
+              this.scrollMessagesToBottom();
+            }
+          } else {
+            // General mockup contact auto replies for beautiful simulation experience
+            const isGroup = activeNum.startsWith('group_');
+            this.isTyping = true;
+            
+            setTimeout(() => {
+              this.isTyping = false;
+              const autoPickReplies = [
+                "That sounds super awesome, indeed! 🚀",
+                "I am testing the new Android Studio Studio updates now. Let us deploy later!",
+                "Can we jump on a mock voice call inside Barta?",
+                "I am having a break, let's connect in a moment. ☕",
+                "Got your message safe and clear, checking local database room state."
+              ];
+              const textReply = autoPickReplies[Math.floor(Math.random() * autoPickReplies.length)];
+              
+              const contactRef = this.activeChat;
+              this.addIncomingMessage(activeNum, contactRef ? contactRef.name : 'Participant', textReply);
+              this.scrollMessagesToBottom();
+            }, 1800);
+          }
+        },
+
+        // Helper to update global cover list
+        updateChatCoverMessage(number, msgString, hasMedia = false, type = 'text') {
+          let chatRef = this.chats.find(c => c.number === number);
+          
+          let displayMsg = msgString;
+          if (type === 'voice') displayMsg = `🎙️ Voice message (0:04)`;
+          if (type === 'doc') displayMsg = `📄 Document attachment`;
+          if (type === 'image') displayMsg = `🖼️ Image attachment`;
+
+          if (chatRef) {
+            chatRef.lastMessage = displayMsg;
+            chatRef.lastMessageTime = 'Just now';
+            // Move to top of conversations list
+            this.chats = [chatRef, ...this.chats.filter(c => c.number !== number)];
+          } else {
+            // Instantiate as cover row
+            const baseC = this.contacts.find(x => x.number === number);
+            const coverObj = {
+              number: number,
+              name: baseC ? baseC.name : 'Unknown User',
+              avatar: baseC ? baseC.avatar : 'avatar1',
+              bio: baseC ? baseC.bio : 'Active Contact',
+              isOnline: baseC ? baseC.isOnline : false,
+              isGroup: number.startsWith('group_'),
+              lastMessage: displayMsg,
+              lastMessageTime: 'Just now',
+              unreadCount: 0
+            };
+            this.chats.unshift(coverObj);
+          }
+          this.saveChats();
+        },
+
+        // Helper to push inbound messages safely
+        addIncomingMessage(senderNumber, senderName, textBody, type = 'text', mediaVal = null) {
+          const userConvo = this.conversations[senderNumber] || [];
+          const msgId = 'msg_' + Date.now();
+          const incMsg = {
+            id: msgId,
+            senderNumber: senderNumber,
+            senderName: senderName,
+            text: textBody,
+            timestamp: this.getFormattedTime(),
+            isSentByMe: false,
+            messageType: type,
+            mediaUri: mediaVal
+          };
+
+          userConvo.push(incMsg);
+          this.conversations[senderNumber] = userConvo;
+          this.saveConversations();
+
+          // If not looking at the screen, trigger unread badge increment
+          if (this.activeContactNumber !== senderNumber) {
+            const chatRef = this.chats.find(c => c.number === senderNumber);
+            if (chatRef) {
+              chatRef.unreadCount = (chatRef.unreadCount || 0) + 1;
+            }
+          }
+
+          this.updateChatCoverMessage(senderNumber, textBody, !!mediaVal, type);
+          this.playRingSound();
+        },
+
+        // Real Google Gemini API content fetcher
+        async fetchGeminiResult(promptText, historyList) {
+          const key = this.aiApiKey.trim();
+          if (!key || key === 'MY_GEMINI_API_KEY') {
+            throw new Error("No key configured");
+          }
+
+          // Gather recent logs to maintain nice multi-turn conversation
+          const last5Logs = historyList.slice(-6).map(h => ({
+            role: h.isSentByMe ? 'user' : 'model',
+            parts: [{ text: h.text }]
+          }));
+
+          // Clean historical roles to match correct Gemini system instruction structures
+          const cleanedHistory = [];
+          
+          // system command
+          cleanedHistory.push({
+            role: 'user',
+            parts: [{ text: "You are 'Barta Assistant', an exceptionally smart companion inside the Barta Bengali messaging client. Please answer helpfully in Bengali and/or English, keeping answers concise (maximum 3 sentences). Refer to user by name." }]
+          });
+          cleanedHistory.push({
+            role: 'model',
+            parts: [{ text: "Hello! Shagotom! I am your companion in Barta!" }]
+          });
+
+          last5Logs.forEach(lg => {
+            // Eliminate system initial log if duplicated
+            if (lg.parts[0].text && !lg.parts[0].text.includes("swargatom")) {
+              cleanedHistory.push(lg);
+            }
+          });
+
+          const bodyPayload = {
+            contents: cleanedHistory
+          };
+
+          // Hitting standard Gemini 2.5 flash API
+          const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
+          const res = await fetch(targetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyPayload)
+          });
+
+          if (!res.ok) {
+            throw new Error("Failed network query with code " + res.status);
+          }
+
+          const rawData = await res.json();
+          const outText = rawData.candidates?.[0]?.content?.parts?.[0]?.text;
+          return outText || "Could not retrieve direct response token. Try again later!";
+        },
+
+        // Highly organic, intelligent, structured chat simulation fallbacks
+        fetchSimulatedAiResult(query) {
+          const lQuery = query.toLowerCase();
+          return new Promise((resolve) => {
+            setTimeout(() => {
+              if (lQuery.includes('hello') || lQuery.includes('hi') || lQuery.includes('hey')) {
+                resolve("শুভ সকাল/সন্ধ্যা! (Shubho Shokal/Shondha!) Hello there! I am Barta Local Assistant. To unlock the full power of real-time Google Gemini AI, simply add a real GEMINI_API_KEY under settings! How can I help you today?");
+              } else if (lQuery.includes('barta') || lQuery.includes('meaning')) {
+                resolve("বার্তা (Barta) is a Bengali word meaning 'message' or 'news'. It is designed as a super sleek chat room with sandboxed Room Database-like LocalStorage. Try triggering mock voice calls!");
+              } else if (lQuery.includes('call') || lQuery.includes('video') || lQuery.includes('audio')) {
+                resolve("You can mock high-fidelity Voice or Video calls on Barta! Click on Arif Ahmed or other contacts in Chats, and tap the call or video icon at the top of their screen!");
+              } else if (lQuery.includes('help') || lQuery.includes('features')) {
+                resolve("Here are the features you can test right now:<br>• 👥 Create custom messaging channels/groups<br>• 🎙️ Pulse-recording simulated voice logs<br>• 🖼️ Media attachment drawer (Landscape photo, document PDFs)<br>• 📞 Animated Call interfaces with ticking timers.");
+              } else if (lQuery.includes('bangla') || lQuery.includes('bengali') || lQuery.includes('দেশ')) {
+                resolve("বাঙালি সংস্কৃতির ঐতিহ্যবাহী শব্দ 'বার্তা' থেকে অনুপ্রাণিত আমাদের এই হাইব্রিড মেসেঞ্জার অ্যাপ। আপনি বাংলায় যেকোনো বার্তা লিখে টেস্ট করতে পারেন!");
+              } else {
+                resolve("Interesting! Tell me more about it or check out the document PDF and landscape mock loaders. (Configuring your Gemini Key in settings activates live online AI brainstorming!)");
+              }
+            }, 800);
+          });
+        },
+
+        // Attach simulated landscapes
+        attachMockImage(presetImgUrl) {
+          const activeNum = this.activeContactNumber;
+          const userConvo = this.conversations[activeNum] || [];
+
+          const msgId = 'msg_img_' + Date.now();
+          const sentMsg = {
+            id: msgId,
+            senderNumber: this.myNumber,
+            senderName: this.currentUser?.name || 'Me',
+            text: '🖼️ Sent an image attachment',
+            timestamp: this.getFormattedTime(),
+            isSentByMe: true,
+            messageType: 'image',
+            mediaUri: presetImgUrl
+          };
+
+          userConvo.push(sentMsg);
+          this.conversations[activeNum] = userConvo;
+          this.saveConversations();
+
+          this.updateChatCoverMessage(activeNum, '🖼️ Sent an image attachment', true, 'image');
+          this.showAttachmentPanel = false;
+          this.scrollMessagesToBottom();
+
+          // Auto receipt delay replying
+          this.isTyping = true;
+          setTimeout(() => {
+            this.isTyping = false;
+            this.addIncomingMessage(activeNum, this.activeChat.name, "Wow, that resource photo is stunning! Absolutely spectacular composition.");
+            this.scrollMessagesToBottom();
+          }, 1500);
+        },
+
+        // Attach mock PDF card
+        attachMockDoc() {
+          const activeNum = this.activeContactNumber;
+          const userConvo = this.conversations[activeNum] || [];
+
+          const msgId = 'msg_doc_' + Date.now();
+          const sentMsg = {
+            id: msgId,
+            senderNumber: this.myNumber,
+            senderName: this.currentUser?.name || 'Me',
+            text: '📄 Sharing document attachment',
+            timestamp: this.getFormattedTime(),
+            isSentByMe: true,
+            messageType: 'doc',
+            mediaSize: '840 KB'
+          };
+
+          userConvo.push(sentMsg);
+          this.conversations[activeNum] = userConvo;
+          this.saveConversations();
+
+          this.updateChatCoverMessage(activeNum, '📄 Shared a document', true, 'doc');
+          this.showAttachmentPanel = false;
+          this.scrollMessagesToBottom();
+
+          // Auto receipt delay
+          this.isTyping = true;
+          setTimeout(() => {
+            this.isTyping = false;
+            this.addIncomingMessage(activeNum, this.activeChat.name, "Thanks for sharing the pdf! Downloading to my local system cache folder now.");
+            this.scrollMessagesToBottom();
+          }, 1500);
+        },
+
+        // Record Voice simulated ticks
+        startRecordVoice() {
+          this.showAttachmentPanel = false;
+          this.recordState.recording = true;
+          this.recordState.seconds = 0;
+          this.recordState.interval = setInterval(() => {
+            this.recordState.seconds++;
+          }, 1000);
+        },
+
+        cancelRecordVoice() {
+          clearInterval(this.recordState.interval);
+          this.recordState.recording = false;
+          this.recordState.seconds = 0;
+        },
+
+        saveRecordVoice() {
+          clearInterval(this.recordState.interval);
+          const secs = this.recordState.seconds;
+          this.recordState.recording = false;
+
+          const activeNum = this.activeContactNumber;
+          const userConvo = this.conversations[activeNum] || [];
+
+          const msgId = 'msg_voice_' + Date.now();
+          const sentMsg = {
+            id: msgId,
+            senderNumber: this.myNumber,
+            senderName: this.currentUser?.name || 'Me',
+            text: '🎙️ Voice Message',
+            timestamp: this.getFormattedTime(),
+            isSentByMe: true,
+            messageType: 'voice',
+            mediaSize: secs + ' seconds'
+          };
+
+          userConvo.push(sentMsg);
+          this.conversations[activeNum] = userConvo;
+          this.saveConversations();
+
+          this.updateChatCoverMessage(activeNum, '🎙️ Voice Message', true, 'voice');
+          this.scrollMessagesToBottom();
+
+          // Auto receipt
+          this.isTyping = true;
+          setTimeout(() => {
+            this.isTyping = false;
+            this.addIncomingMessage(activeNum, this.activeChat.name, "Your voice sounds robust. Appreciate the audio wave updates!");
+            this.scrollMessagesToBottom();
+          }, 1600);
+        },
+
+        // Simulate voice playback sound node Wave
+        simulateVoicePlay() {
+          this.triggerToast("Playing digital voice node pulse...");
+        },
+
+        // Expanding custom image modal
+        expandMediaImage(uri) {
+          this.zoomImageSrc = uri;
+        },
+
+        // Quick Browse Contact Trigger
+        startChatWithContact(contact) {
+          const matchChat = this.chats.find(c => c.number === contact.number);
+          if (!matchChat) {
+            // Initiate standard cover
+            const nCover = {
+              number: contact.number,
+              name: contact.name,
+              avatar: contact.avatar,
+              bio: contact.bio,
+              isOnline: contact.isOnline,
+              isGroup: false,
+              lastMessage: 'Active discussion initiated',
+              lastMessageTime: 'Just now',
+              unreadCount: 0
+            };
+            this.chats.unshift(nCover);
+            this.saveChats();
+          }
+
+          this.currentTab = 'chats';
+          this.openChat(contact);
+        },
+
+        // Post Status workflow
+        promptPostStatus() {
+          const txt = prompt("Type what you're thinking (2-3 words of wisdom for details):");
+          if (!txt || txt.trim() === '') return;
+
+          const baseColors = [
+            'bg-gradient-to-tr from-brand-700 to-emerald-600',
+            'bg-gradient-to-tr from-rose-500 to-orange-600',
+            'bg-gradient-to-tr from-indigo-600 to-blue-700',
+            'bg-gradient-to-tr from-purple-700 to-pink-600'
+          ];
+          const colorPicked = baseColors[Math.floor(Math.random() * baseColors.length)];
+
+          const newSt = {
+            id: Date.now(),
+            name: this.currentUser?.name || 'My Status',
+            time: 'Just now',
+            avatar: this.getAvatarUrl(this.currentUser?.avatar),
+            backColor: colorPicked,
+            text: txt
+          };
+
+          this.statuses.unshift(newSt);
+          this.triggerToast('Story status posted!');
+        },
+
+        // View stories modal
+        viewStatus(story) {
+          this.activeStory = story;
+          this.statusViewerModal = true;
+          
+          // Reset previous interval timers
+          if (this.storyInterval) clearTimeout(this.storyInterval);
+
+          // Animate the ticking progress bar
+          setTimeout(() => {
+            const bar = document.getElementById('story-progress-bar');
+            if (bar) bar.style.width = '100%';
+          }, 50);
+
+          // Auto lock disappear after 5 seconds
+          this.storyInterval = setTimeout(() => {
+            this.statusViewerModal = false;
+          }, 5000);
+        },
+
+        // Mock calling trigger
+        triggerCall(type) {
+          const ref = this.activeChat;
+          if (!ref) return;
+
+          this.activeCall = {
+            type: type,
+            contact: ref,
+            status: 'calling',
+            timer: '00:00',
+            duration: 0
+          };
+
+          // Audio ringing sound
+          this.playRingSound();
+
+          // Active answer simulation
+          setTimeout(() => {
+            if (this.activeCall && this.activeCall.status === 'calling') {
+              this.activeCall.status = 'active';
+              this.startCallTicker();
+              this.triggerToast(`Connected with ${ref.name}!`);
+            }
+          }, 3550);
+        },
+
+        get activeCallStatus() {
+          if (!this.activeCall) return '';
+          return this.activeCall.status === 'calling' ? 'Ringing Securely...' : 'Active encrypted call';
+        },
+
+        startCallTicker() {
+          this.callTimerInterval = setInterval(() => {
+            if (!this.activeCall || this.activeCall.status !== 'active') return;
+            this.activeCall.duration++;
+            
+            const mins = Math.floor(this.activeCall.duration / 60).toString().padStart(2, '0');
+            const secs = (this.activeCall.duration % 60).toString().padStart(2, '0');
+            this.activeCall.timer = `${mins}:${secs}`;
+          }, 1000);
+        },
+
+        endCall() {
+          if (this.callTimerInterval) clearInterval(this.callTimerInterval);
+          this.activeCall = null;
+        },
+
+        toggleCallMic() {
+          this.callSettings.muteMic = !this.callSettings.muteMic;
+          this.triggerToast(this.callSettings.muteMic ? 'Microphone muted' : 'Microphone unmuted');
+        },
+
+        toggleCallSpeaker() {
+          this.callSettings.speakerOn = !this.callSettings.speakerOn;
+          this.triggerToast(this.callSettings.speakerOn ? 'Speakerphone loaded' : 'Receiver loaded');
+        },
+
+        // Automated data backup simulator
+        backupData() {
+          const mergedLogs = {
+            contacts: this.contacts,
+            conversations: this.conversations,
+            chats: this.chats,
+            user: this.currentUser
+          };
+          
+          const rawBlob = new Blob([JSON.stringify(mergedLogs, null, 2)], { type: 'application/json' });
+          const visualLink = document.createElement('a');
+          visualLink.href = URL.createObjectURL(rawBlob);
+          visualLink.download = `Barta_Database_Backup_${Date.now()}.json`;
+          visualLink.click();
+          this.triggerToast('Exported database backup JSON successfully!');
+        },
+
+        confirmClearDatabase() {
+          if (confirm('Verify safety: Do you absolutely wish to completely wipe your local conversations, groups, and contact lists? This action cannot be undone!')) {
+            localStorage.clear();
+            this.loadFromStorage();
+            this.myNumber = null;
+            this.currentUser = null;
+            this.triggerToast('Local database state wiped clean.');
+          }
+        },
+
+        // Trigger safe alert toasts
+        triggerToast(msg) {
+          // If in WebView we can toast natively or trigger customized HTML toast notify
+          console.log("Toast: " + msg);
+          const notifyDiv = document.createElement('div');
+          notifyDiv.className = "fixed bottom-20 left-1/2 -translate-x-1/2 px-4 py-2 bg-zinc-900 border border-zinc-805 text-white rounded-xl shadow-lg text-2xs font-extrabold tracking-wide transition transform translate-y-1 z-[105]";
+          notifyDiv.innerText = msg;
+          document.body.appendChild(notifyDiv);
+          
+          setTimeout(() => {
+            notifyDiv.style.opacity = '0';
+            setTimeout(() => notifyDiv.remove(), 400);
+          }, 2400);
+        },
+
+        // Helper date times
+        getFormattedTime() {
+          const now = new Date();
+          const hr = now.getHours();
+          const min = now.getMinutes().toString().padStart(2, '0');
+          const ampm = hr >= 12 ? 'PM' : 'AM';
+          const hr12 = hr % 12 || 12;
+          return `${hr12}:${min} ${ampm}`;
+        },
+
+        // Sound helpers
+        playRingSound() {
+          if (!this.notificationSounds) return;
+          try {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = context.createOscillator();
+            const gain = context.createGain();
+            
+            osc.connect(gain);
+            gain.connect(context.destination);
+            
+            // Warm sound
+            osc.frequency.setValueAtTime(580, context.currentTime);
+            gain.gain.setValueAtTime(0.04, context.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.3);
+            
+            osc.start();
+            osc.stop(context.currentTime + 0.3);
+          } catch (e) {}
+        },
+
+        scrollMessagesToBottom() {
+          setTimeout(() => {
+            const pane = document.getElementById('messages-pane');
+            if (pane) {
+              pane.scrollTo({
+                top: pane.scrollHeight,
+                behavior: 'smooth'
+              });
+            }
+          }, 80);
+        }
+
+      }));
+    });
+  </script>
+</body>
+</html>

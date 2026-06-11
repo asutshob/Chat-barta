@@ -1,0 +1,6 @@
+{
+  "name": "Barta",
+  "description": "Stunning Barta Messenger Client featuring local sandbox storage, interactive group chat rooms, pulsing audio recordings, landscape preset attachments, animated calling modules, and DeepMind Gemini AI Assistant integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
